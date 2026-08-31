@@ -1,16 +1,47 @@
 import os
-from typing import List
-from typing import Optional
-from fastapi import FastAPI, Form, UploadFile, File
-from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Form, Header, status
+import sys
+import time
+import importlib.util
+from typing import List, Optional
+
+from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Form, Header, Request, status
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
+
+# Load local logging module and run standard logging configuration
+try:
+    import logging as std_logging
+    # Dynamically compile and run logging.py to configure root loggers safely
+    spec = importlib.util.spec_from_file_location(
+        "local_logging_setup", 
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "logging.py")
+    )
+    local_logging = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(local_logging)
+except Exception as e:
+    import logging as std_logging
+    print(f"Error loading custom logging configuration: {e}")
+
+logger = std_logging.getLogger("app.main")
+
 import database
 import models
 import schemas
-import auth
-import interview_engine
-import rag_engine
+from utils.exceptions import (
+    AppException,
+    EntityNotFoundError,
+    AuthenticationError,
+    ValidationError,
+    BusinessLogicError
+)
+from repositories.user import UserRepository
+from repositories.document import DocumentRepository
+from repositories.interview import InterviewRepository
+from services.auth import AuthService, oauth2_scheme
+from services.document import DocumentService
+from services.interview import InterviewService
+from services.code_runner import CodeRunnerService
 
 # Initialize database tables
 models.Base.metadata.create_all(bind=database.engine)
@@ -26,163 +57,207 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Authentication endpoints
-@app.post("/api/auth/register", response_model=schemas.UserOut)
-def register(user: schemas.UserCreate, db: Session = Depends(database.get_db)):
-    db_user = db.query(models.User).filter(models.User.username == user.username).first()
-    if db_user:
-        raise HTTPException(status_code=400, detail="Username already registered")
+# Request validation & execution timing middleware
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    start_time = time.time()
+    response = await call_next(request)
+    duration_ms = (time.time() - start_time) * 1000
     
-    db_email = db.query(models.User).filter(models.User.email == user.email).first()
-    if db_email:
-        raise HTTPException(status_code=400, detail="Email already registered")
-
-    hashed_pw = auth.get_password_hash(user.password)
-    new_user = models.User(
-        username=user.username,
-        email=user.email,
-        hashed_password=hashed_pw
+    logger.info(
+        "HTTP Request processed",
+        extra={
+            "method": request.method,
+            "path": request.url.path,
+            "status_code": response.status_code,
+            "latency_ms": round(duration_ms, 2),
+            "client_ip": request.client.host if request.client else "unknown"
+        }
     )
-    db.add(new_user)
-    db.commit()
-    db.refresh(new_user)
-    return new_user
+    return response
+
+# Custom application exception handlers mapping domain errors to clean client messages
+@app.exception_handler(EntityNotFoundError)
+def entity_not_found_handler(request: Request, exc: EntityNotFoundError):
+    logger.warning(f"Entity not found: {exc.message}", extra={"path": request.url.path})
+    return JSONResponse(
+        status_code=status.HTTP_404_NOT_FOUND,
+        content={"detail": exc.message}
+    )
+
+@app.exception_handler(AuthenticationError)
+def authentication_error_handler(request: Request, exc: AuthenticationError):
+    logger.warning(f"Authentication failed: {exc.message}", extra={"path": request.url.path})
+    return JSONResponse(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        content={"detail": exc.message},
+        headers={"WWW-Authenticate": "Bearer"}
+    )
+
+@app.exception_handler(ValidationError)
+def validation_error_handler(request: Request, exc: ValidationError):
+    logger.warning(f"Validation failed: {exc.message}", extra={"path": request.url.path})
+    return JSONResponse(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        content={"detail": exc.message}
+    )
+
+@app.exception_handler(BusinessLogicError)
+def business_logic_error_handler(request: Request, exc: BusinessLogicError):
+    logger.warning(f"Constraint check failed: {exc.message}", extra={"path": request.url.path})
+    return JSONResponse(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        content={"detail": exc.message}
+    )
+
+@app.exception_handler(Exception)
+def general_exception_handler(request: Request, exc: Exception):
+    logger.error("Unhandled server exception", exc_info=True, extra={"path": request.url.path})
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={"detail": "An internal server error occurred."}
+    )
+
+# Dependency Injection setup
+def get_user_repository(db: Session = Depends(database.get_db)) -> UserRepository:
+    return UserRepository(db)
+
+def get_document_repository(db: Session = Depends(database.get_db)) -> DocumentRepository:
+    return DocumentRepository(db)
+
+def get_interview_repository(db: Session = Depends(database.get_db)) -> InterviewRepository:
+    return InterviewRepository(db)
+
+def get_auth_service(repo: UserRepository = Depends(get_user_repository)) -> AuthService:
+    return AuthService(repo)
+
+def get_document_service(repo: DocumentRepository = Depends(get_document_repository)) -> DocumentService:
+    return DocumentService(repo)
+
+def get_interview_service(
+    interview_repo: InterviewRepository = Depends(get_interview_repository),
+    doc_repo: DocumentRepository = Depends(get_document_repository),
+    doc_service: DocumentService = Depends(get_document_service),
+    user_repo: UserRepository = Depends(get_user_repository)
+) -> InterviewService:
+    return InterviewService(interview_repo, doc_repo, doc_service, user_repo)
+
+# Helper dependency to resolve active authenticated user
+async def get_current_active_user(
+    token: str = Depends(oauth2_scheme),
+    auth_service: AuthService = Depends(get_auth_service)
+) -> models.User:
+    return auth_service.get_current_user(token)
+
+
+# Authentication Endpoints
+@app.post("/api/auth/register", response_model=schemas.UserOut)
+def register(
+    user: schemas.UserCreate, 
+    auth_service: AuthService = Depends(get_auth_service)
+):
+    return auth_service.register(user)
 
 @app.post("/api/auth/login", response_model=schemas.Token)
-def login(user: schemas.UserLogin, db: Session = Depends(database.get_db)):
-    db_user = db.query(models.User).filter(models.User.username == user.username).first()
-    if not db_user or not auth.verify_password(user.password, db_user.hashed_password):
-        raise HTTPException(status_code=400, detail="Incorrect username or password")
-    
-    access_token = auth.create_access_token(data={"sub": db_user.username})
-    return {"access_token": access_token, "token_type": "bearer"}
+def login(
+    user: schemas.UserLogin, 
+    auth_service: AuthService = Depends(get_auth_service)
+):
+    return auth_service.login(user)
+
+@app.post("/api/auth/refresh", response_model=schemas.Token)
+def refresh_token(
+    payload: schemas.TokenRefreshRequest,
+    auth_service: AuthService = Depends(get_auth_service)
+):
+    return auth_service.refresh_tokens(payload.refresh_token)
+
+@app.post("/api/auth/logout")
+def logout(
+    payload: Optional[dict] = None,
+    token: str = Depends(oauth2_scheme),
+    auth_service: AuthService = Depends(get_auth_service)
+):
+    refresh_token_str = payload.get("refresh_token") if payload else None
+    auth_service.logout(token, refresh_token_str)
+    return {"detail": "Successfully logged out"}
+
+@app.post("/api/auth/forgot-password")
+def forgot_password(
+    payload: schemas.ForgotPasswordRequest,
+    auth_service: AuthService = Depends(get_auth_service)
+):
+    message = auth_service.forgot_password(payload.email)
+    return {"detail": message}
+
+@app.post("/api/auth/reset-password")
+def reset_password(
+    payload: schemas.ResetPasswordConfirmRequest,
+    auth_service: AuthService = Depends(get_auth_service)
+):
+    auth_service.reset_password(payload.token, payload.new_password)
+    return {"detail": "Password reset successful"}
 
 @app.get("/api/auth/me", response_model=schemas.UserOut)
-def read_users_me(current_user: models.User = Depends(auth.get_current_user)):
+def read_users_me(current_user: models.User = Depends(get_current_active_user)):
     return current_user
+
 
 # Document Upload & RAG Context management
 @app.post("/api/documents/upload", response_model=schemas.DocumentOut)
 async def upload_document(
     file: UploadFile = File(...),
     session_id: Optional[int] = Form(None),
-    current_user: models.User = Depends(auth.get_current_user),
-    db: Session = Depends(database.get_db)
+    current_user: models.User = Depends(get_current_active_user),
+    doc_service: DocumentService = Depends(get_document_service)
 ):
-    # Read file
     content = await file.read()
-    filename = file.filename
-    text_content = ""
-
-    if filename.endswith(".pdf"):
-        text_content = rag_engine.extract_text_from_pdf(content)
-    elif filename.endswith(".txt"):
-        try:
-            text_content = content.decode("utf-8")
-        except UnicodeDecodeError:
-            text_content = content.decode("latin-1")
-    else:
-        raise HTTPException(status_code=400, detail="Only PDF and TXT files are supported")
-
-    if not text_content.strip():
-        raise HTTPException(status_code=400, detail="Could not extract readable text from document")
-
-    # Chunk the text before saving to make retrieval easy (join with double newline for parser)
-    chunks = rag_engine.chunk_text(text_content)
-    formatted_chunks = "\n\n".join(chunks)
-
-    # Save to db
-    db_doc = models.Document(
-        user_id=current_user.id,
+    return await doc_service.upload_document(
+        filename=file.filename,
+        content=content,
         session_id=session_id,
-        filename=filename,
-        content_text=formatted_chunks
+        user_id=current_user.id
     )
-    db.add(db_doc)
-    db.commit()
-    db.refresh(db_doc)
-    return db_doc
 
 @app.get("/api/documents", response_model=List[schemas.DocumentOut])
 def get_documents(
-    current_user: models.User = Depends(auth.get_current_user),
-    db: Session = Depends(database.get_db)
+    current_user: models.User = Depends(get_current_active_user),
+    doc_service: DocumentService = Depends(get_document_service)
 ):
-    return db.query(models.Document).filter(models.Document.user_id == current_user.id).all()
+    return doc_service.get_documents_for_user(current_user.id)
+
 
 # Interview management endpoints
 @app.post("/api/interviews", response_model=schemas.SessionOut)
 def create_interview_session(
     session_data: schemas.SessionCreate,
-    current_user: models.User = Depends(auth.get_current_user),
-    db: Session = Depends(database.get_db)
+    current_user: models.User = Depends(get_current_active_user),
+    interview_service: InterviewService = Depends(get_interview_service)
 ):
-    new_session = models.InterviewSession(
-        user_id=current_user.id,
-        topic=session_data.topic,
-        difficulty=session_data.difficulty,
-        status="started"
-    )
-    db.add(new_session)
-    db.commit()
-    db.refresh(new_session)
-
-    # Link uploaded documents if document_ids are provided
-    if session_data.document_ids:
-        for doc_id in session_data.document_ids:
-            doc = db.query(models.Document).filter(
-                models.Document.id == doc_id, 
-                models.Document.user_id == current_user.id
-            ).first()
-            if doc:
-                doc.session_id = new_session.id
-        db.commit()
-
-    # Trigger first question generation
-    interview_engine.generate_next_message(new_session.id, db)
-    db.refresh(new_session)
-    
-    return new_session
+    return interview_service.create_interview_session(current_user.id, session_data)
 
 @app.get("/api/interviews", response_model=List[schemas.SessionOut])
 def get_interviews(
-    current_user: models.User = Depends(auth.get_current_user),
-    db: Session = Depends(database.get_db)
+    current_user: models.User = Depends(get_current_active_user),
+    interview_service: InterviewService = Depends(get_interview_service)
 ):
-    return db.query(models.InterviewSession).filter(
-        models.InterviewSession.user_id == current_user.id
-    ).order_by(models.InterviewSession.created_at.desc()).all()
+    return interview_service.get_interviews_for_user(current_user.id)
 
 @app.get("/api/interviews/{session_id}", response_model=schemas.SessionOut)
 def get_interview(
     session_id: int,
-    current_user: models.User = Depends(auth.get_current_user),
-    db: Session = Depends(database.get_db)
+    current_user: models.User = Depends(get_current_active_user),
+    interview_service: InterviewService = Depends(get_interview_service)
 ):
-    session = db.query(models.InterviewSession).filter(
-        models.InterviewSession.id == session_id,
-        models.InterviewSession.user_id == current_user.id
-    ).first()
-    if not session:
-        raise HTTPException(status_code=404, detail="Interview session not found")
-    return session
+    return interview_service.get_interview_session(session_id, current_user.id)
 
 @app.get("/api/interviews/{session_id}/messages", response_model=List[schemas.MessageOut])
 def get_interview_messages(
     session_id: int,
-    current_user: models.User = Depends(auth.get_current_user),
-    db: Session = Depends(database.get_db)
+    current_user: models.User = Depends(get_current_active_user),
+    interview_service: InterviewService = Depends(get_interview_service)
 ):
-    session = db.query(models.InterviewSession).filter(
-        models.InterviewSession.id == session_id,
-        models.InterviewSession.user_id == current_user.id
-    ).first()
-    if not session:
-        raise HTTPException(status_code=404, detail="Interview session not found")
-
-    return db.query(models.Message).filter(
-        models.Message.session_id == session_id
-    ).order_by(models.Message.id.asc()).all()
+    return interview_service.get_interview_messages(session_id, current_user.id)
 
 @app.post("/api/interviews/{session_id}/respond", response_model=schemas.MessageOut)
 def respond_to_interview(
@@ -190,130 +265,44 @@ def respond_to_interview(
     payload: schemas.MessageCreate,
     x_gemini_key: Optional[str] = Header(None),
     x_openai_key: Optional[str] = Header(None),
-    current_user: models.User = Depends(auth.get_current_user),
-    db: Session = Depends(database.get_db)
+    current_user: models.User = Depends(get_current_active_user),
+    interview_service: InterviewService = Depends(get_interview_service)
 ):
-    session = db.query(models.InterviewSession).filter(
-        models.InterviewSession.id == session_id,
-        models.InterviewSession.user_id == current_user.id
-    ).first()
-    if not session:
-        raise HTTPException(status_code=404, detail="Interview session not found")
-    if session.status == "completed":
-        raise HTTPException(status_code=400, detail="This interview has already completed")
-
-    # Set keys temporarily in env if passed via headers
-    if x_gemini_key:
-        os.environ["GEMINI_API_KEY"] = x_gemini_key
-    if x_openai_key:
-        os.environ["OPENAI_API_KEY"] = x_openai_key
-
-    try:
-        # Process and get AI next response
-        ai_response = interview_engine.generate_next_message(session_id, db, payload.content)
-        
-        # Fetch the latest message (which is the one we just generated)
-        latest_msg = db.query(models.Message).filter(
-            models.Message.session_id == session_id,
-            models.Message.sender == "ai"
-        ).order_by(models.Message.id.desc()).first()
-        
-        return latest_msg
-    finally:
-        # Clean up env keys
-        if x_gemini_key:
-            os.environ.pop("GEMINI_API_KEY", None)
-        if x_openai_key:
-            os.environ.pop("OPENAI_API_KEY", None)
+    return interview_service.respond_to_interview(
+        session_id=session_id,
+        user_id=current_user.id,
+        payload=payload,
+        x_gemini_key=x_gemini_key,
+        x_openai_key=x_openai_key
+    )
 
 @app.post("/api/interviews/{session_id}/grade")
 def grade_interview(
     session_id: int,
     x_gemini_key: Optional[str] = Header(None),
     x_openai_key: Optional[str] = Header(None),
-    current_user: models.User = Depends(auth.get_current_user),
-    db: Session = Depends(database.get_db)
+    current_user: models.User = Depends(get_current_active_user),
+    interview_service: InterviewService = Depends(get_interview_service)
 ):
-    session = db.query(models.InterviewSession).filter(
-        models.InterviewSession.id == session_id,
-        models.InterviewSession.user_id == current_user.id
-    ).first()
-    if not session:
-        raise HTTPException(status_code=404, detail="Interview session not found")
-
-    # Set keys temporarily in env if passed via headers
-    if x_gemini_key:
-        os.environ["GEMINI_API_KEY"] = x_gemini_key
-    if x_openai_key:
-        os.environ["OPENAI_API_KEY"] = x_openai_key
-
-    try:
-        report = interview_engine.generate_final_report(session_id, db)
-        return report
-    finally:
-        # Clean up env keys
-        if x_gemini_key:
-            os.environ.pop("GEMINI_API_KEY", None)
-        if x_openai_key:
-            os.environ.pop("OPENAI_API_KEY", None)
+    return interview_service.grade_interview(
+        session_id=session_id,
+        user_id=current_user.id,
+        x_gemini_key=x_gemini_key,
+        x_openai_key=x_openai_key
+    )
 
 # Analytics Dashboard Endpoint
 @app.get("/api/analytics", response_model=schemas.AnalyticsSummary)
 def get_analytics(
-    current_user: models.User = Depends(auth.get_current_user),
-    db: Session = Depends(database.get_db)
+    current_user: models.User = Depends(get_current_active_user),
+    interview_service: InterviewService = Depends(get_interview_service)
 ):
-    sessions = db.query(models.InterviewSession).filter(
-        models.InterviewSession.user_id == current_user.id,
-        models.InterviewSession.status == "completed"
-    ).all()
+    return interview_service.get_analytics_summary(current_user.id)
 
-    total_interviews = len(sessions)
-    if total_interviews == 0:
-        return {
-            "total_interviews": 0,
-            "average_score": 0.0,
-            "topic_breakdown": {t: 0.0 for t in ["DSA", "DBMS", "OOP", "OS", "CN"]},
-            "score_history": [],
-            "recent_sessions": []
-        }
-
-    # Calculations
-    scores = [s.score for s in sessions if s.score is not None]
-    average_score = round(sum(scores) / len(scores), 1) if scores else 0.0
-
-    # Topic breakdowns
-    topics = ["DSA", "DBMS", "OOP", "OS", "CN"]
-    topic_scores = {t: [] for t in topics}
-    for s in sessions:
-        if s.topic in topic_scores and s.score is not None:
-            topic_scores[s.topic].append(s.score)
-
-    topic_breakdown = {}
-    for t in topics:
-        vals = topic_scores[t]
-        topic_breakdown[t] = round(sum(vals) / len(vals), 1) if vals else 0.0
-
-    # Score history
-    score_history = []
-    # Sort completed sessions by date
-    sorted_sessions = sorted(sessions, key=lambda x: x.created_at)
-    for s in sorted_sessions:
-        score_history.append({
-            "date": s.created_at.strftime("%b %d"),
-            "score": s.score,
-            "topic": s.topic
-        })
-
-    # Recent completed/started sessions
-    recent_sessions_db = db.query(models.InterviewSession).filter(
-        models.InterviewSession.user_id == current_user.id
-    ).order_by(models.InterviewSession.created_at.desc()).limit(5).all()
-
-    return {
-        "total_interviews": total_interviews,
-        "average_score": average_score,
-        "topic_breakdown": topic_breakdown,
-        "score_history": score_history,
-        "recent_sessions": recent_sessions_db
-    }
+# Code Playground Execution Endpoint
+@app.post("/api/code/run", response_model=schemas.CodeRunResponse)
+def run_code(
+    payload: schemas.CodeRunRequest,
+    current_user: models.User = Depends(get_current_active_user)
+):
+    return CodeRunnerService.execute_code(payload)
