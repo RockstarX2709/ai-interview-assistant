@@ -58,7 +58,7 @@ export const SessionHistory: React.FC<SessionHistoryProps> = ({
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search past sessions..."
-              className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-9 pr-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
+              className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-9 pr-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
             />
           </div>
 
@@ -68,7 +68,7 @@ export const SessionHistory: React.FC<SessionHistoryProps> = ({
                 key={t}
                 onClick={() => setSelectedTopic(t)}
                 className={`px-2.5 py-1 rounded-lg font-mono font-medium transition ${
-                  selectedTopic === t ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'
+                  selectedTopic === t ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
                 {t}
@@ -102,10 +102,10 @@ export const SessionHistory: React.FC<SessionHistoryProps> = ({
                 >
                   <div className="space-y-1.5 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded bg-indigo-950 text-indigo-400 border border-indigo-800 font-bold font-mono text-[10px] uppercase">
+                      <span className="px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800 font-bold font-mono text-[10px] uppercase">
                         {s.topic}
                       </span>
-                      <span className="text-xs font-bold text-white group-hover:text-indigo-300 transition">
+                      <span className="text-xs font-bold text-white group-hover:text-emerald-300 transition">
                         {s.title}
                       </span>
                       <span
@@ -132,7 +132,7 @@ export const SessionHistory: React.FC<SessionHistoryProps> = ({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1 text-slate-400 group-hover:text-indigo-400 transition text-xs font-semibold">
+                  <div className="flex items-center gap-1 text-slate-400 group-hover:text-emerald-400 transition text-xs font-semibold">
                     <span>Review</span>
                     <ArrowRight className="w-4 h-4" />
                   </div>

@@ -76,7 +76,7 @@ export const ScorecardModal: React.FC<ScorecardModalProps> = ({
           <div className="sm:col-span-2 grid grid-cols-3 gap-2 bg-slate-900/90 border border-slate-800 rounded-2xl p-3">
             <div className="text-center p-2 rounded-xl bg-slate-950/60">
               <span className="text-[10px] font-mono text-slate-400 block">TECHNICAL</span>
-              <span className="text-lg font-bold text-indigo-400">{evaluation.technical_score.toFixed(0)}%</span>
+              <span className="text-lg font-bold text-emerald-400">{evaluation.technical_score.toFixed(0)}%</span>
             </div>
             <div className="text-center p-2 rounded-xl bg-slate-950/60">
               <span className="text-[10px] font-mono text-slate-400 block">COMMUNICATION</span>
@@ -84,7 +84,7 @@ export const ScorecardModal: React.FC<ScorecardModalProps> = ({
             </div>
             <div className="text-center p-2 rounded-xl bg-slate-950/60">
               <span className="text-[10px] font-mono text-slate-400 block">PROBLEM SOLVING</span>
-              <span className="text-lg font-bold text-purple-400">{evaluation.problem_solving_score.toFixed(0)}%</span>
+              <span className="text-lg font-bold text-teal-400">{evaluation.problem_solving_score.toFixed(0)}%</span>
             </div>
           </div>
         </div>
@@ -92,7 +92,7 @@ export const ScorecardModal: React.FC<ScorecardModalProps> = ({
         {/* Executive Summary */}
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 mb-6">
           <h3 className="text-xs font-bold text-slate-300 mb-1.5 uppercase font-mono flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+            <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
             <span>Executive Summary</span>
           </h3>
           <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-sans">{evaluation.summary}</p>
@@ -140,7 +140,7 @@ export const ScorecardModal: React.FC<ScorecardModalProps> = ({
               onClose();
               onNewInterview();
             }}
-            className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-indigo-500/25 transition hover:scale-[1.01]"
+            className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-emerald-500/25 transition hover:scale-[1.01]"
           >
             Start Another Technical Interview
           </button>

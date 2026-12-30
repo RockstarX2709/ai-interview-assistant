@@ -16,7 +16,7 @@ export default {
         accent: {
           cyan: '#06B6D4',
           emerald: '#10B981',
-          indigo: '#6366F1',
+          teal: '#14B8A6',
           rose: '#F43F5E',
         },
         border: {

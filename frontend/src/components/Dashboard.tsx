@@ -32,9 +32,9 @@ const TOPICS = [
     name: 'Object-Oriented Programming',
     description: '4 Pillars, SOLID design principles, GoF design patterns (Factory, Strategy, Observer), and clean modular architecture.',
     icon: Box,
-    accent: 'from-purple-500 to-indigo-400',
-    border: 'border-purple-500/30 group-hover:border-purple-500',
-    bgBadge: 'bg-purple-950/80 text-purple-300 border-purple-800',
+    accent: 'from-lime-400 to-green-500',
+    border: 'border-lime-500/30 group-hover:border-lime-500',
+    bgBadge: 'bg-lime-950/80 text-lime-300 border-lime-800',
     tags: ['SOLID', 'Polymorphism', 'Design Patterns'],
   },
   {
@@ -68,12 +68,12 @@ export const Dashboard: React.FC<DashboardProps> = ({ onStartInterview }) => {
     <div className="max-w-6xl mx-auto px-4 py-8 select-none">
       {/* Hero Banner */}
       <div className="text-center max-w-3xl mx-auto mb-10">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-950/80 border border-indigo-800/60 text-indigo-300 text-xs font-semibold mb-4">
-          <Sparkles className="w-3.5 h-3.5 text-indigo-400 animate-pulse" />
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-950/80 border border-emerald-800/60 text-emerald-300 text-xs font-semibold mb-4">
+          <Sparkles className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
           <span>LangChain + FAISS Retrieval-Augmented Generation</span>
         </div>
         <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight">
-          Master Your Next <span className="bg-gradient-to-r from-indigo-400 via-purple-300 to-pink-400 bg-clip-text text-transparent">Technical Interview</span>
+          Master Your Next <span className="bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">Technical Interview</span>
         </h1>
         <p className="text-sm sm:text-base text-slate-400 mt-3 leading-relaxed">
           Simulate realistic coding and systems interviews with an AI Bar Raiser backed by a vectorized knowledge base in DSA, DBMS, OOP, OS, and Networks.
@@ -101,7 +101,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onStartInterview }) => {
                 onClick={() => setSelectedTopic(t.id)}
                 className={`relative p-5 rounded-2xl bg-[#0f172a] border-2 transition cursor-pointer group flex flex-col justify-between ${
                   isSelected
-                    ? 'border-indigo-500 bg-slate-900/90 shadow-xl shadow-indigo-500/10'
+                    ? 'border-emerald-500 bg-slate-900/90 shadow-xl shadow-emerald-500/10'
                     : 'border-slate-800/80 hover:border-slate-700 hover:bg-slate-900/40'
                 }`}
               >
@@ -111,7 +111,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onStartInterview }) => {
                       <Icon className="w-5 h-5 text-slate-950 stroke-[2.2]" />
                     </div>
                     {isSelected && (
-                      <span className="flex items-center gap-1 text-[11px] font-bold font-mono text-indigo-400 px-2 py-0.5 rounded-full bg-indigo-950 border border-indigo-800">
+                      <span className="flex items-center gap-1 text-[11px] font-bold font-mono text-emerald-400 px-2 py-0.5 rounded-full bg-emerald-950 border border-emerald-800">
                         <ShieldCheck className="w-3.5 h-3.5" /> SELECTED
                       </span>
                     )}
@@ -142,7 +142,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onStartInterview }) => {
         {/* Difficulty Selector */}
         <div className="bg-[#0f172a] p-5 rounded-2xl border border-slate-800">
           <h3 className="text-sm font-bold text-slate-200 mb-3 flex items-center gap-2">
-            <span className="w-5 h-5 rounded-full bg-indigo-600/30 text-indigo-400 text-xs flex items-center justify-center font-mono">2</span>
+            <span className="w-5 h-5 rounded-full bg-emerald-600/30 text-emerald-400 text-xs flex items-center justify-center font-mono">2</span>
             <span>Target Experience Level</span>
           </h3>
           <div className="grid grid-cols-3 gap-2">
@@ -153,7 +153,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onStartInterview }) => {
                 onClick={() => setDifficulty(d)}
                 className={`py-2.5 px-3 rounded-xl text-xs font-bold font-mono tracking-wide transition ${
                   difficulty === d
-                    ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/30'
+                    ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-600/30'
                     : 'bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800'
                 }`}
               >
@@ -171,7 +171,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onStartInterview }) => {
         {/* Mode Selector */}
         <div className="bg-[#0f172a] p-5 rounded-2xl border border-slate-800">
           <h3 className="text-sm font-bold text-slate-200 mb-3 flex items-center gap-2">
-            <span className="w-5 h-5 rounded-full bg-purple-600/30 text-purple-400 text-xs flex items-center justify-center font-mono">3</span>
+            <span className="w-5 h-5 rounded-full bg-teal-600/30 text-teal-400 text-xs flex items-center justify-center font-mono">3</span>
             <span>Session Mode</span>
           </h3>
           <div className="grid grid-cols-2 gap-2">
@@ -180,11 +180,11 @@ export const Dashboard: React.FC<DashboardProps> = ({ onStartInterview }) => {
               onClick={() => setMode('MOCK_INTERVIEW')}
               className={`p-3 rounded-xl text-left border transition ${
                 mode === 'MOCK_INTERVIEW'
-                  ? 'bg-purple-950/40 border-purple-500 text-white shadow-lg shadow-purple-500/10'
+                  ? 'bg-teal-950/40 border-teal-500 text-white shadow-lg shadow-teal-500/10'
                   : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
               }`}
             >
-              <div className="text-xs font-bold text-purple-300 mb-0.5">Mock Interview</div>
+              <div className="text-xs font-bold text-teal-300 mb-0.5">Mock Interview</div>
               <div className="text-[10px] text-slate-400">Strict Bar Raiser with follow-up probing & scorecard.</div>
             </button>
 
@@ -208,7 +208,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onStartInterview }) => {
       <div className="flex justify-center">
         <button
           onClick={() => onStartInterview(selectedTopic, difficulty, mode)}
-          className="py-4 px-10 rounded-2xl bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 hover:from-indigo-600 hover:to-pink-600 text-white font-extrabold text-sm sm:text-base tracking-wide flex items-center gap-3 shadow-xl shadow-indigo-500/25 transition transform hover:scale-[1.02] active:scale-98"
+          className="py-4 px-10 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-600 hover:to-cyan-600 text-white font-extrabold text-sm sm:text-base tracking-wide flex items-center gap-3 shadow-xl shadow-emerald-500/25 transition transform hover:scale-[1.02] active:scale-98"
         >
           <Sparkles className="w-5 h-5" />
           <span>Launch {selectedTopic} Interview Session</span>

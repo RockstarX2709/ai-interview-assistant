@@ -23,15 +23,15 @@ export const Navbar: React.FC<NavbarProps> = ({
     <nav className="bg-[#0f172a] border-b border-slate-800 px-4 py-2.5 flex items-center justify-between gap-4 select-none sticky top-0 z-40">
       {/* Brand Title */}
       <div className="flex items-center gap-3 cursor-pointer" onClick={onNewInterview}>
-        <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+        <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-emerald-500 via-teal-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-emerald-500/20">
           <Bot className="w-5 h-5 text-white" />
         </div>
         <div>
           <div className="flex items-center gap-2">
-            <span className="font-extrabold text-base tracking-wide bg-gradient-to-r from-indigo-400 via-purple-300 to-pink-400 bg-clip-text text-transparent">
+            <span className="font-extrabold text-base tracking-wide bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">
               AI INTERVIEW ASSISTANT
             </span>
-            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-400 border border-indigo-800 font-bold uppercase">
+            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800 font-bold uppercase">
               RAG ENGINE
             </span>
           </div>
@@ -47,7 +47,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <>
             <button
               onClick={onNewInterview}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold shadow-md shadow-indigo-600/30 transition"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold shadow-md shadow-emerald-600/30 transition"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">New Interview</span>
@@ -88,7 +88,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         ) : (
           <button
             onClick={onOpenAuth}
-            className="flex items-center gap-1.5 px-4 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold shadow-md shadow-indigo-600/30 transition"
+            className="flex items-center gap-1.5 px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold shadow-md shadow-emerald-600/30 transition"
           >
             <User className="w-3.5 h-3.5" />
             <span>Sign In / Demo</span>

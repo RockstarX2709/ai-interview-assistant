@@ -27,7 +27,7 @@ TOPIC_METADATA = [
         "name": "Object-Oriented Programming",
         "description": "Encapsulation, Polymorphism, SOLID Principles, and GoF Design Patterns.",
         "icon": "Box",
-        "color": "from-purple-500 to-indigo-400",
+        "color": "from-lime-400 to-green-500",
         "questionCount": 70,
         "keySkills": ["SOLID", "Design Patterns", "Polymorphism", "Clean Architecture"]
     },

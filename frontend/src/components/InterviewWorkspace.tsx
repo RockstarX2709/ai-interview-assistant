@@ -136,7 +136,7 @@ export const InterviewWorkspace: React.FC<InterviewWorkspaceProps> = ({
       {/* Session Top Bar */}
       <div className="bg-[#0f172a] border-b border-slate-800 px-4 py-2.5 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <span className="px-2.5 py-1 rounded-md bg-indigo-950 text-indigo-300 border border-indigo-800 font-bold font-mono text-xs uppercase">
+          <span className="px-2.5 py-1 rounded-md bg-emerald-950 text-emerald-300 border border-emerald-800 font-bold font-mono text-xs uppercase">
             {session.topic}
           </span>
           <span className="text-xs font-semibold text-slate-300">{session.title}</span>
@@ -144,7 +144,7 @@ export const InterviewWorkspace: React.FC<InterviewWorkspaceProps> = ({
             • Level: <strong className="text-slate-200">{session.difficulty}</strong>
           </span>
           <span className="text-xs text-slate-400 font-mono hidden md:inline">
-            • Mode: <strong className="text-purple-400">{session.mode.replace('_', ' ')}</strong>
+            • Mode: <strong className="text-teal-400">{session.mode.replace('_', ' ')}</strong>
           </span>
         </div>
 
@@ -179,13 +179,13 @@ export const InterviewWorkspace: React.FC<InterviewWorkspaceProps> = ({
                 <div
                   key={msg.id}
                   className={`flex gap-3 text-xs sm:text-sm leading-relaxed ${
-                    isAi ? 'bg-[#0f172a]/90 border border-slate-800/90 rounded-2xl p-4' : 'bg-indigo-950/40 border border-indigo-800/40 rounded-2xl p-4 ml-6'
+                    isAi ? 'bg-[#0f172a]/90 border border-slate-800/90 rounded-2xl p-4' : 'bg-emerald-950/40 border border-emerald-800/40 rounded-2xl p-4 ml-6'
                   }`}
                 >
                   <div
                     className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 shadow-md ${
                       isAi
-                        ? 'bg-gradient-to-tr from-indigo-500 to-purple-500 text-white'
+                        ? 'bg-gradient-to-tr from-emerald-500 to-teal-500 text-white'
                         : 'bg-slate-700 text-slate-200'
                     }`}
                   >
@@ -205,7 +205,7 @@ export const InterviewWorkspace: React.FC<InterviewWorkspaceProps> = ({
                             className="p-1 hover:text-white rounded hover:bg-slate-800 transition"
                             title="Read question aloud"
                           >
-                            {isSpeaking ? <VolumeX className="w-3.5 h-3.5 text-indigo-400" /> : <Volume2 className="w-3.5 h-3.5" />}
+                            {isSpeaking ? <VolumeX className="w-3.5 h-3.5 text-emerald-400" /> : <Volume2 className="w-3.5 h-3.5" />}
                           </button>
                           <button
                             onClick={() => handleCopy(msg.id, msg.content)}
@@ -244,7 +244,7 @@ export const InterviewWorkspace: React.FC<InterviewWorkspaceProps> = ({
                         </span>
                         <button
                           onClick={() => setActiveRightTab('rag')}
-                          className="text-indigo-400 hover:underline flex items-center gap-0.5"
+                          className="text-emerald-400 hover:underline flex items-center gap-0.5"
                         >
                           <span>Inspect Sources</span>
                           <ChevronRight className="w-3 h-3" />
@@ -258,8 +258,8 @@ export const InterviewWorkspace: React.FC<InterviewWorkspaceProps> = ({
 
             {isLoading && (
               <div className="flex gap-3 bg-[#0f172a] border border-slate-800 rounded-2xl p-4 animate-pulse">
-                <div className="w-8 h-8 rounded-xl bg-indigo-600/30 flex items-center justify-center">
-                  <Bot className="w-4 h-4 text-indigo-400" />
+                <div className="w-8 h-8 rounded-xl bg-emerald-600/30 flex items-center justify-center">
+                  <Bot className="w-4 h-4 text-emerald-400" />
                 </div>
                 <div className="flex-1 space-y-2 py-1">
                   <div className="h-3 bg-slate-700 rounded w-1/3"></div>
@@ -287,12 +287,12 @@ export const InterviewWorkspace: React.FC<InterviewWorkspaceProps> = ({
                     }
                   }}
                   placeholder="Type your explanation or technical reasoning... (Press Enter to send, Shift+Enter for newline)"
-                  className="flex-1 bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-indigo-500 resize-none font-sans"
+                  className="flex-1 bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-emerald-500 resize-none font-sans"
                 />
                 <button
                   type="submit"
                   disabled={isLoading || (!inputText.trim() && !codeSnippet.trim())}
-                  className="px-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl flex items-center justify-center font-bold text-xs shadow-lg shadow-indigo-600/30 transition disabled:opacity-40"
+                  className="px-4 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl flex items-center justify-center font-bold text-xs shadow-lg shadow-emerald-600/30 transition disabled:opacity-40"
                 >
                   <Send className="w-4 h-4" />
                 </button>
@@ -314,7 +314,7 @@ export const InterviewWorkspace: React.FC<InterviewWorkspaceProps> = ({
                 onClick={() => setActiveRightTab('code')}
                 className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition ${
                   activeRightTab === 'code'
-                    ? 'bg-indigo-600 text-white shadow'
+                    ? 'bg-emerald-600 text-white shadow'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
